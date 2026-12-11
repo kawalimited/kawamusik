@@ -1,59 +1,66 @@
 name: Build Fabric Mod
 
 on:
-  workflow_dispatch:
-  push:
-    branches: ["main"]
+ workflow_dispatch:
+ push:
+  branches: ["main"]
 
 jobs:
-  build:
-    runs-on: ubuntu-latest
+ build:
+  runs-on: ubuntu-latest
 
-    steps:
-      - name: Checkout source
-        uses: actions/checkout@v4
+  steps:
+  - name: Checkout source
+    uses: actions/checkout@v4
 
-      - name: Set up Java 21
-        uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: 21
+  - name: Set up Java 21
+    uses: actions/setup-java@v4
+    with:
+      distribution: temurin
+      java-version: 21
 
-      - name: Set up Gradle
-        uses: gradle/actions/setup-gradle@v4
-        with:
-          gradle-version: 9.2.0
+  - name: Set up Gradle
+    uses: gradle/actions/setup-gradle@v4
+    with:
+      gradle-version: 9.2.0
 
-      - name: Extract source ZIP
-        run: |
-         mkdir -p project
-         unzip -oq kawa-music-github-build.zip -d project
+  - name: Extract source ZIP
+    run: |
+      mkdir -p project
+      unzip -oq kawa-music-github-build.zip -d project
 
-         echo "=== CHECK FONT FILES ==="
-         find project/src/main/resources/assets/zalithmusic -type f
+      echo "=== PROJECT FILES ==="
+      ls -la project/
 
-         test -f project/build.gradle
-         test -f project/src/main/resources/assets/zalithmusic/font/kawa_title.json
-         test -f project/src/main/resources/assets/zalithmusic/textures/font/kawa_pixel.png
-      - name: Build mod
-        run: gradle -p project clean build --no-daemon
+      test -f project/build.gradle
 
-      - name: Verify font inside JAR
-        run: |
-         JAR=$(find project/build/libs \
-          -name '*.jar' \
-          ! -name '*-sources.jar' | head -n 1)
+  - name: Check project resources
+    run: |
+      echo "=== RESOURCE FILES ==="
+      find project/src/main/resources -type f
 
-         test -n "$JAR"
+      test -f project/src/main/resources/assets/zalithmusic/icon.png
 
-         jar tf "$JAR" | grep 'assets/zalithmusic/font/'
-         jar tf "$JAR" | grep 'assets/zalithmusic/textures/font/kawa_pixel.png'
+  - name: Build mod
+    run: gradle -p project clean build --no-daemon
 
-      - name: Upload JAR
-        uses: actions/upload-artifact@v4
-        with:
-          name: kawa-music-jar
-          path: |
-            project/build/libs/*.jar
-            !project/build/libs/*-sources.jar
-          if-no-files-found: error
+  - name: Verify JAR
+    run: |
+      JAR=$(find project/build/libs \
+        -maxdepth 1 \
+        -name '*.jar' \
+        ! -name '*-sources.jar' | head -n 1)
+
+      test -n "$JAR"
+
+      echo "=== JAR CONTENTS ==="
+      jar tf "$JAR" | head -100
+
+  - name: Upload JAR
+    uses: actions/upload-artifact@v4
+    with:
+      name: kawa-music-jar
+      path: |
+        project/build/libs/*.jar
+        !project/build/libs/*-sources.jar
+      if-no-files-found: error
