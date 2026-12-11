@@ -26,10 +26,28 @@ jobs:
 
       - name: Extract source ZIP
         run: |
-          unzip -q kawa-music-github-build.zip -d project
+         mkdir -p project
+         unzip -oq kawa-music-github-build.zip -d project
 
+         echo "=== CHECK FONT FILES ==="
+         find project/src/main/resources/assets/zalithmusic -type f
+
+         test -f project/build.gradle
+         test -f project/src/main/resources/assets/zalithmusic/font/kawa_title.json
+         test -f project/src/main/resources/assets/zalithmusic/textures/font/kawa_pixel.png
       - name: Build mod
-        run: gradle -p project build --no-daemon
+        run: gradle -p project clean build --no-daemon
+
+      - name: Verify font inside JAR
+        run: |
+         JAR=$(find project/build/libs \
+          -name '*.jar' \
+          ! -name '*-sources.jar' | head -n 1)
+
+         test -n "$JAR"
+
+         jar tf "$JAR" | grep 'assets/zalithmusic/font/'
+         jar tf "$JAR" | grep 'assets/zalithmusic/textures/font/kawa_pixel.png'
 
       - name: Upload JAR
         uses: actions/upload-artifact@v4
